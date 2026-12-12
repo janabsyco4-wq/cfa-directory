@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import { SITE_URL } from "@/lib/site";
 import { getPublicContact } from "@/lib/organization";
 import { cardTier, type CardTier } from "@/lib/cardTier";
+import { normalizeFrame, type PhotoFrame } from "@/lib/photoFrame";
 
 // CR80 card (85.6 × 54 mm) at ~600 DPI.
 export const CARD_W = 2024;
@@ -24,7 +25,15 @@ export interface CardMemberData {
   designation?: string;
   joinedDate?: Date | string | null;
   expiryDate?: Date | string | null;
+  photo?: string;
+  photoFrame?: Partial<PhotoFrame> | null;
 }
+
+/** The member's photo, ready to draw: an embedded JPEG/PNG and its pixel size. */
+type CardPhoto = { src: string; width: number; height: number; frame: PhotoFrame };
+
+// Photo box at the top left of the front, as on the printed cards.
+const PHOTO = { left: 92, top: 64, width: 292, height: 346, border: 6, radius: 26 };
 
 // Printed on the back of every card.
 const CARD_CONTACT = {
@@ -188,7 +197,72 @@ function Chip() {
   );
 }
 
-function Front({ m, tier, a }: { m: CardMemberData; tier: CardTier; a: Assets }) {
+/** Pixel size of a JPEG or PNG, or null for anything else. */
+function imageSize(buf: Buffer): { width: number; height: number } | null {
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const marker = buf[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+/**
+ * Fetches the member's photo for the card. Cloudinary photos come back as a JPEG no larger
+ * than the card needs; site-hosted photos are JPEG files. Returns null when there is no photo
+ * or it can't be read, so the card is still made (with the chip in its place).
+ */
+async function loadCardPhoto(m: CardMemberData): Promise<CardPhoto | null> {
+  const photo = clean(m.photo);
+  if (!photo) return null;
+  try {
+    const cloudinary = photo.startsWith("https://res.cloudinary.com/");
+    if (!cloudinary && !photo.startsWith("/")) return null;
+    const url = cloudinary ? photo.replace("/upload/", "/upload/f_jpg,q_92,c_limit,w_1000,h_1000/") : `${SITE_URL}${encodeURI(photo)}`;
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const size = imageSize(bytes);
+    if (!size || !size.width || !size.height) throw new Error("not a JPEG or PNG");
+    const type = bytes[0] === 0x89 ? "image/png" : "image/jpeg";
+    return { src: `data:${type};base64,${bytes.toString("base64")}`, ...size, frame: normalizeFrame(m.photoFrame) };
+  } catch (err) {
+    console.warn("[card photo]", m.membershipNo, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/**
+ * The photo in its box, framed the way the admin set it on the website (photoFrame): the same
+ * result as object-fit: cover at x% y%, then zoomed around that point. Drawn with explicit
+ * sizes because the card renderer has no CSS transforms on images.
+ */
+function MemberPhoto({ p }: { p: CardPhoto }) {
+  const W = PHOTO.width - PHOTO.border * 2, H = PHOTO.height - PHOTO.border * 2;
+  const { x, y, zoom } = p.frame;
+  const cover = Math.max(W / p.width, H / p.height);
+  const w0 = p.width * cover, h0 = p.height * cover;
+  const ox = (W * x) / 100, oy = (H * y) / 100;
+  const left0 = ((W - w0) * x) / 100, top0 = ((H - h0) * y) / 100;
+  const w = w0 * zoom, h = h0 * zoom;
+  const left = ox + (left0 - ox) * zoom, top = oy + (top0 - oy) * zoom;
+  return (
+    <div style={{ position: "absolute", left: PHOTO.left, top: PHOTO.top, width: PHOTO.width, height: PHOTO.height, display: "flex", padding: PHOTO.border, background: "#141517", borderRadius: PHOTO.radius, boxShadow: "0 3px 8px rgba(0,0,0,0.35)" }}>
+      <div style={{ width: W, height: H, display: "flex", position: "relative", overflow: "hidden", borderRadius: PHOTO.radius - PHOTO.border, background: "#ffffff" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+        <img src={p.src} width={Math.round(w)} height={Math.round(h)} style={{ position: "absolute", left: Math.round(left), top: Math.round(top) }} />
+      </div>
+    </div>
+  );
+}
+
+function Front({ m, tier, a, photo }: { m: CardMemberData; tier: CardTier; a: Assets; photo: CardPhoto | null }) {
   const t = TIERS[tier];
   const number = clean(m.membershipNo).toUpperCase();
   const name = fullName(m);
@@ -200,8 +274,11 @@ function Front({ m, tier, a }: { m: CardMemberData; tier: CardTier; a: Assets })
 
   return (
     <div style={{ width: CARD_W, height: CARD_H, display: "flex", position: "relative", backgroundImage: `${PINSTRIPES}, ${t.sheen}, ${t.base}` }}>
-      {/* Chamber title */}
-      <div style={{ position: "absolute", left: 186, top: 76, width: 730, display: "flex", flexDirection: "column", alignItems: "center", color: INK, fontFamily: "Montserrat", fontWeight: 600, lineHeight: 1 }}>
+      {/* Member photo (top left); without one the card keeps its chip */}
+      {photo && <MemberPhoto p={photo} />}
+
+      {/* Chamber title: moves right of the photo when there is one */}
+      <div style={{ position: "absolute", left: photo ? 452 : 186, top: 76, width: 730, display: "flex", flexDirection: "column", alignItems: "center", color: INK, fontFamily: "Montserrat", fontWeight: 600, lineHeight: 1 }}>
         <div style={{ fontSize: 68, letterSpacing: 1 }}>CHAMBER OF</div>
         <div style={{ fontSize: 59, marginTop: 14, letterSpacing: 0.5 }}>FOOD &amp; AGRICULTURE</div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 14, width: "100%" }}>
@@ -217,7 +294,7 @@ function Front({ m, tier, a }: { m: CardMemberData; tier: CardTier; a: Assets })
         <img src={a.logo} width={290} height={290} />
       </div>
 
-      <div style={{ position: "absolute", left: 182, top: 310, display: "flex" }}><Chip /></div>
+      {!photo && <div style={{ position: "absolute", left: 182, top: 310, display: "flex" }}><Chip /></div>}
 
       {/* Membership number (embossed) */}
       <div style={{ position: "absolute", left: 84, top: 524 - numberSize * 0.6, display: "flex" }}><Lettering text={plainZero(number)} size={numberSize} tier={tier} /></div>
@@ -336,7 +413,7 @@ export async function renderCard(side: CardSide, m: CardMemberData): Promise<Buf
   const a = await loadCardAssets();
   const tier = cardTier(m.membershipCategory);
   const element = side === "front"
-    ? <Front m={m} tier={tier} a={a} />
+    ? <Front m={m} tier={tier} a={a} photo={await loadCardPhoto(m)} />
     : <Back m={m} tier={tier} phone={(await getPublicContact()).phone.display} qr={await QRCode.toDataURL(cardVerifyUrl(m.id), { margin: 0, width: 580, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } })} />;
   const res = new ImageResponse(element, { width: CARD_W, height: CARD_H, fonts: a.fonts });
   return Buffer.from(await res.arrayBuffer());

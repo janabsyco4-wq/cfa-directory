@@ -22,7 +22,7 @@ async function getFile(req: NextRequest, { params }: { params: Promise<{ id: str
   try {
     await connectDB();
     const m = await Member.findById(id)
-      .select("membershipNo firstName lastName membershipCategory designation joinedDate expiryDate status cardFront cardBack")
+      .select("membershipNo firstName lastName membershipCategory designation joinedDate expiryDate status photo photoFrame cardFront cardBack")
       .lean();
     if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
