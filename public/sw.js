@@ -9,7 +9,7 @@
 // What it never touches: /api (members, verify, cards, PDFs), /admin, other websites
 // (member photos on Cloudinary) and anything that is not a GET.
 
-const VERSION = "v1";
+const VERSION = "v2"; // bump when a cached file (logo, icon) changes, so phones fetch it again
 const STATIC_CACHE = `cfa-static-${VERSION}`;
 const ASSET_CACHE = `cfa-assets-${VERSION}`;
 const PAGE_CACHE = `cfa-pages-${VERSION}`;

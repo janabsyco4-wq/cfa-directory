@@ -55,7 +55,7 @@ export default function AdminSidebar() {
 
   const brand = (
     <div className="flex items-center gap-3">
-      <div className="w-9 h-9 rounded-xl overflow-hidden bg-white/95 p-0.5 flex-shrink-0">
+      <div className="w-9 h-9 flex-shrink-0">
         <Image src="/logo.avif" alt="" width={36} height={36} className="object-contain w-full h-full" />
       </div>
       <div className="min-w-0">
@@ -128,7 +128,7 @@ export default function AdminSidebar() {
         >
           <Menu size={20} />
         </button>
-        <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/95 p-0.5 flex-shrink-0">
+        <div className="w-8 h-8 flex-shrink-0">
           <Image src="/logo.avif" alt="" width={32} height={32} className="object-contain w-full h-full" />
         </div>
         <div className="min-w-0 leading-tight">

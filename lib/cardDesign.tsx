@@ -288,8 +288,8 @@ function Front({ m, tier, a, photo }: { m: CardMemberData; tier: CardTier; a: As
         </div>
       </div>
 
-      {/* Logo */}
-      <div style={{ position: "absolute", left: 1546, top: 92, width: 322, height: 310, borderRadius: 30, background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.25)" }}>
+      {/* Logo, straight on the card (transparent background) */}
+      <div style={{ position: "absolute", left: 1546, top: 92, width: 322, height: 310, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         <img src={a.logo} width={290} height={290} />
       </div>

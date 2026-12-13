@@ -62,7 +62,7 @@ export type DocThemeKey = keyof typeof DOC_THEMES;
 export const DEFAULT_THEME: DocThemeKey = "emerald";
 
 /** Height ÷ width of assets/card/logo-clear.png (the logo on a transparent background). */
-export const LOGO_RATIO = 386 / 341;
+export const LOGO_RATIO = 587 / 520;
 
 type Fonts = NonNullable<NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]>;
 export type DocAssets = { fonts: Fonts; logo: string; signature: string; stamp: string; sealGlyphs: GlyphSet };

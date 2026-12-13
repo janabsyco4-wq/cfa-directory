@@ -19,7 +19,7 @@ export default async function Footer() {
         <div className="grid gap-8 sm:gap-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="sm:col-span-2 lg:col-span-4">
             <div className="flex items-center gap-3">
-              <span className="w-12 h-12 rounded-md bg-white p-1 flex-shrink-0">
+              <span className="w-12 h-12 flex-shrink-0">
                 <Image src={contact.logo} alt="" width={48} height={48} className="w-full h-full object-contain" />
               </span>
               <span className="leading-tight font-heading font-bold text-white">{contact.name}</span>

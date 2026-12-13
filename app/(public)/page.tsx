@@ -200,7 +200,7 @@ export default async function HomePage() {
               style={{ animationDelay: "200ms" }}
             >
               <div className="flex items-center gap-3">
-                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-md bg-white p-1 flex-shrink-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 flex-shrink-0">
                   <Image src={contact.logo} alt="" width={48} height={48} className="w-full h-full object-contain" />
                 </span>
                 <span className="min-w-0 leading-tight">
