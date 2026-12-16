@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Award, CreditCard, FileText, ImageDown, X } from "lucide-react";
+import { Award, CreditCard, FileText, ImageDown, Printer, X } from "lucide-react";
 import DownloadButton from "@/components/admin/DownloadButton";
 
 const ROW = "flex w-full items-center gap-3 min-h-14 px-4 rounded-xl bg-gray-800 border border-gray-700 text-left text-white text-sm font-semibold active:bg-gray-700 transition";
@@ -69,6 +69,14 @@ export default function MemberDownloadSheet({
               />
             );
           })}
+          <a href={`/print/card/${member._id}`} target="_blank" rel="noopener noreferrer" onClick={onClose}
+            aria-disabled={!!working} className={`${ROW} ${working ? "pointer-events-none opacity-40" : ""}`}>
+            <Printer size={20} className={ICON} aria-hidden />
+            <span className="min-w-0">
+              <span className="block">Print card</span>
+              <span className="block text-gray-400 text-xs font-normal">ATM-card size, card printer or A4</span>
+            </span>
+          </a>
         </div>
       </div>
     </div>

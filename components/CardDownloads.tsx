@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ImageDown } from "lucide-react";
+import { Download, ImageDown, Printer } from "lucide-react";
 import DownloadButton from "@/components/admin/DownloadButton";
 
 /**
@@ -39,6 +39,10 @@ export default function CardDownloads({ memberId }: { memberId: string }) {
               onError={setError}
             />
           ))}
+          <a href={`/print/card/${memberId}`} target="_blank" rel="noopener noreferrer"
+            className="btn btn-outline justify-center !min-h-11 !px-3.5 col-span-2">
+            <Printer size={15} aria-hidden /> Print
+          </a>
         </div>
       </div>
       {error && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{error}</p>}

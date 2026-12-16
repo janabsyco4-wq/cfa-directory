@@ -10,7 +10,7 @@ import MemberAvatar from "@/components/admin/MemberAvatar";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import { Feedback, primaryBtn, secondaryBtn } from "@/components/admin/FormField";
 import type { PhotoFrame } from "@/lib/photoFrame";
-import { cardTier } from "@/lib/cardTier";
+import { cardTier, TIER_BADGE, TIER_LABEL } from "@/lib/cardTier";
 
 interface CardMember {
   _id: string;
@@ -180,28 +180,9 @@ export default function CardsClient({ initialMemberId }: { initialMemberId?: str
 
   return (
     <div className="max-w-7xl mx-auto">
-      {/* Print-only sheet: both sides at CR80 size (3.375in on the long edge). */}
-      <style>{`
-        @media print {
-          @page { margin: 0.5in; }
-          body * { visibility: hidden !important; }
-          #card-print, #card-print * { visibility: visible !important; }
-          #card-print { position: absolute; inset: 0; display: flex !important; flex-direction: column; align-items: center; gap: 0.4in; padding-top: 0.25in; }
-          #card-print img { max-width: 3.375in; max-height: 3.375in; }
-        }
-      `}</style>
-      {selected && (
-        <div id="card-print" className="hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cardUrl("front")} alt="Card front" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cardUrl("back")} alt="Card back" />
-        </div>
-      )}
-
       <header className="mb-5 sm:mb-6">
         <h1 className="text-xl sm:text-2xl font-extrabold text-white">Membership Cards</h1>
-        <p className="text-gray-500 text-sm mt-0.5">Every member&apos;s card is made automatically from their details: gold for Associate and Student members, silver for everyone else.</p>
+        <p className="text-gray-500 text-sm mt-0.5">Every member&apos;s card is made automatically from their details: gold for Corporate members, sea green for Associate members, silver for everyone else.</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-5 items-start">
@@ -244,7 +225,7 @@ export default function CardsClient({ initialMemberId }: { initialMemberId?: str
             ) : (
               listData.members.map((m) => {
                 const custom = !!(m.cardFront || m.cardBack);
-                const gold = cardTier(m.membershipCategory) === "gold";
+                const mTier = cardTier(m.membershipCategory);
                 const active = m._id === selectedId;
                 return (
                   <li key={m._id}>
@@ -260,9 +241,9 @@ export default function CardsClient({ initialMemberId }: { initialMemberId?: str
                         <span className="block truncate font-mono text-[11px] text-gray-500">{m.membershipNo}</span>
                       </span>
                       <span className={`shrink-0 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                        custom ? "bg-sky-500/10 text-sky-300" : gold ? "bg-amber-500/10 text-amber-300" : "bg-gray-800 text-gray-300"
+                        custom ? "bg-sky-500/10 text-sky-300 border-transparent" : TIER_BADGE[mTier]
                       }`}>
-                        <CreditCard size={11} aria-hidden /> {custom ? "Custom" : gold ? "Gold" : "Silver"}
+                        <CreditCard size={11} aria-hidden /> {custom ? "Custom" : TIER_LABEL[mTier]}
                       </span>
                     </button>
                   </li>
@@ -328,7 +309,7 @@ export default function CardsClient({ initialMemberId }: { initialMemberId?: str
               <Feedback error={error} />
 
 <p className="text-xs text-gray-500">
-                {tier === "gold" ? "Gold" : "Silver"} card ({selected.membershipCategory}). Name, number, designation and dates come from the
+                {TIER_LABEL[tier]} card ({selected.membershipCategory}). Name, number, designation and dates come from the
                 member&apos;s details, so edit the member to change what the card shows.
               </p>
 
@@ -357,10 +338,10 @@ export default function CardsClient({ initialMemberId }: { initialMemberId?: str
                 <a href={`/api/cards/${selected._id}?side=pdf`} download className={primaryBtn}>
                   <Download size={15} aria-hidden /> Download PDF (both sides)
                 </a>
-                <button type="button" onClick={() => window.print()} className={secondaryBtn}>
+                <a href={`/print/card/${selected._id}`} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
                   <Printer size={15} aria-hidden /> Print card
-                </button>
-                <p className="text-xs text-gray-500 basis-full sm:basis-auto">Both at standard ID-card size (3.375 × 2.125 in).</p>
+                </a>
+                <p className="text-xs text-gray-500 basis-full sm:basis-auto">Both at ATM-card size (85.6 × 54 mm), for a card printer or A4 paper.</p>
               </div>
 
               <details className="rounded-xl border border-gray-800 bg-gray-950/40 p-4" open={!!(selected.cardFront || selected.cardBack)}>

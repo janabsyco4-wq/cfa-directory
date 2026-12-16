@@ -1,5 +1,6 @@
 // Draws the membership card (front and back) as print-resolution PNGs, matching the
-// printed CFA cards: gold for Associate and Student members, silver for everyone else. Server-only.
+// printed CFA cards: gold for Corporate members, sea green for Associate members, silver for
+// everyone else. Server-only.
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -61,13 +62,18 @@ const TIERS: Record<CardTier, { base: string; sheen: string }> = {
     base: "linear-gradient(115deg, #eceef0 0%, #d6d9dd 30%, #c4c8cd 55%, #dadde1 80%, #c9cdd2 100%)",
     sheen: "linear-gradient(160deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 45%, rgba(40,45,55,0.10) 100%)",
   },
+  green: {
+    base: "linear-gradient(115deg, #b4e3d4 0%, #95d2bf 30%, #7cc3ad 55%, #9dd6c4 80%, #84c8b2 100%)",
+    sheen: "linear-gradient(160deg, rgba(240,255,250,0.40) 0%, rgba(240,255,250,0) 45%, rgba(20,70,55,0.10) 100%)",
+  },
 };
 
-// Embossed silver lettering: the metal, and the dark rim it casts on the card body.
-const SILVER_FOIL = "linear-gradient(180deg, #ffffff 0%, #ffffff 20%, #dde1e5 37%, #8b929a 50%, #c8cdd2 60%, #ffffff 75%, #f1f3f5 88%, #868d95 100%)";
-const SILVER_EDGE = "#22262b";
-// Gold cards print the name on the black band in plain gold, with no embossing.
-const GOLD_PRINT = "#e8c76a";
+// Only the gold (Corporate) card is embossed: raised gold foil, and the dark rim it casts on
+// the card body.
+const GOLD_FOIL = "linear-gradient(180deg, #fffaf0 0%, #fff4d6 20%, #f2d690 37%, #9c7126 50%, #d8b35c 60%, #fdeab0 75%, #f5dc95 88%, #8f6823 100%)";
+const GOLD_EDGE = "#3a2a0f";
+// Silver and sea-green cards print the name flat: dark ink on the card, this colour on the black band.
+const FLAT_ON_BAND: Record<CardTier, string> = { gold: "#e8c76a", silver: "#e4e7ea", green: "#bfe8da" };
 
 // Fine horizontal pinstripes of the printed PVC finish.
 const PINSTRIPES =
@@ -146,15 +152,15 @@ function embossSize(text: string, max: number, width: number, spacing: number) {
 }
 
 /**
- * The name and number. Silver is raised foil: a dark rim underneath, then the metal thickened
- * and highlighted on top. Gold is flat print.
+ * The name and number. Gold (Corporate) is raised foil: a dark rim underneath, then the metal
+ * thickened and highlighted on top. Silver and sea green are flat print.
  */
 function Lettering({ text, size, tier, onBand = false }: { text: string; size: number; tier: CardTier; onBand?: boolean }) {
   const type = { fontFamily: "Emboss", fontSize: size, letterSpacing: "0.16em", lineHeight: 1 };
   const depth = Math.max(2, size * 0.05);
-  if (tier === "gold") return <div style={{ ...type, color: onBand ? GOLD_PRINT : INK }}>{text}</div>;
-  const rim = onBand ? "#000000" : SILVER_EDGE;
-  const metal = { ...type, backgroundImage: SILVER_FOIL, backgroundClip: "text", color: "transparent" };
+  if (tier !== "gold") return <div style={{ ...type, color: onBand ? FLAT_ON_BAND[tier] : INK }}>{text}</div>;
+  const rim = onBand ? "#000000" : GOLD_EDGE;
+  const metal = { ...type, backgroundImage: GOLD_FOIL, backgroundClip: "text", color: "transparent" };
   const at = (left: number, top: number) => ({ position: "absolute" as const, left, top });
   return (
     <div style={{ display: "flex", position: "relative" }}>

@@ -14,7 +14,7 @@ import MemberDownloadSheet from "@/components/admin/MemberDownloadSheet";
 import type { MembershipCategory } from "@/models/Member";
 import type { PhotoFrame } from "@/lib/photoFrame";
 import { MEMBER_STATUSES } from "@/lib/memberStatus";
-import { cardTier } from "@/lib/cardTier";
+import { cardTier, TIER_BADGE, TIER_LABEL } from "@/lib/cardTier";
 
 const CATEGORIES = ["All","Corporate","Executive","Associate","Overseas","Women","Student","Honorary Member"];
 const STATUSES   = ["All", ...MEMBER_STATUSES];
@@ -65,17 +65,17 @@ function StatusPill({ status }: { status: string }) {
 
 function CardStatus({ member }: { member: Member }) {
   const custom = !!(member.cardFront || member.cardBack);
-  const gold = cardTier(member.membershipCategory) === "gold";
+  const tier = cardTier(member.membershipCategory);
   return (
     <Link
       href={`/admin/cards?member=${member._id}`}
       aria-label={`Membership card for ${member.firstName} ${member.lastName}`}
       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition hover:brightness-125 ${
-        custom ? "bg-sky-500/10 text-sky-300 border-sky-500/20" : gold ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-gray-700/40 text-gray-300 border-gray-600"
+        custom ? "bg-sky-500/10 text-sky-300 border-sky-500/20" : TIER_BADGE[tier]
       }`}
     >
       <CreditCard size={12} aria-hidden />
-      {custom ? "Custom" : gold ? "Gold" : "Silver"}
+      {custom ? "Custom" : TIER_LABEL[tier]}
     </Link>
   );
 }
