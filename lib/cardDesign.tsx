@@ -1,5 +1,5 @@
 // Draws the membership card (front and back) as print-resolution PNGs, matching the
-// printed CFA cards: gold for Corporate members, sea green for Associate members, silver for
+// printed CFA cards: gold for Corporate members, sea green for Associate and Student members, silver for
 // everyone else. Server-only.
 
 import { readFile } from "node:fs/promises";
@@ -127,10 +127,15 @@ function monthYear(d?: Date | string | null) {
   return v && !Number.isNaN(v.getTime()) ? `${String(v.getUTCMonth() + 1).padStart(2, "0")}/${v.getUTCFullYear()}` : "—";
 }
 
-/** "President, District Jhelum" → ["PRESIDENT", "DISTRICT JHELUM"]. */
-function designationLines(designation?: string) {
+/**
+ * The line under the name: the member's post, split at the first comma
+ * ("President, District Jhelum" → ["PRESIDENT", "DISTRICT JHELUM"]). When there is no post, or
+ * it only says "Member" / "Executive member" / a misspelling of those, the card shows the
+ * membership category instead ("ASSOCIATE MEMBER").
+ */
+function designationLines(designation?: string, category?: string) {
   const d = clean(designation);
-  if (!d || /^(nil|n\/a|-)$/i.test(d)) return [];
+  if (!d || /^(nil|n\/a|-)$/i.test(d) || /^([a-z]+\s+)?member[a-z]?$/i.test(d)) return [categoryPhrase(category).label.toUpperCase()];
   const i = d.indexOf(",");
   return (i > 0 ? [d.slice(0, i), d.slice(i + 1)] : [d]).map((s) => clean(s).toUpperCase()).filter(Boolean);
 }
@@ -272,7 +277,7 @@ function Front({ m, tier, a, photo }: { m: CardMemberData; tier: CardTier; a: As
   const t = TIERS[tier];
   const number = clean(m.membershipNo).toUpperCase();
   const name = fullName(m);
-  const lines = designationLines(m.designation);
+  const lines = designationLines(m.designation, m.membershipCategory);
   const numberSize = embossSize(number, 80, 1180, 0.16);
   const nameSize = embossSize(name, 74, 1840, 0.16);
   const line1Size = lines[0] && lines[0].length > 26 ? Math.max(34, Math.round(52 * 26 / lines[0].length)) : 52;

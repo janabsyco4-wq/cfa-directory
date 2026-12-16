@@ -182,7 +182,7 @@ export default function CardsClient({ initialMemberId }: { initialMemberId?: str
     <div className="max-w-7xl mx-auto">
       <header className="mb-5 sm:mb-6">
         <h1 className="text-xl sm:text-2xl font-extrabold text-white">Membership Cards</h1>
-        <p className="text-gray-500 text-sm mt-0.5">Every member&apos;s card is made automatically from their details: gold for Corporate members, sea green for Associate members, silver for everyone else.</p>
+        <p className="text-gray-500 text-sm mt-0.5">Every member&apos;s card is made automatically from their details: gold for Corporate members, sea green for Associate and Student members, silver for everyone else.</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-5 items-start">

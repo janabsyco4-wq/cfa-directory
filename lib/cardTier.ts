@@ -1,9 +1,9 @@
 export type CardTier = "gold" | "silver" | "green";
 
-/** Corporate members carry the gold card, Associate members the sea-green one; everyone else gets silver. */
+/** Corporate members carry the gold card, Associate and Student members the sea-green one; everyone else gets silver. */
 export function cardTier(category?: string): CardTier {
   if (category === "Corporate") return "gold";
-  if (category === "Associate") return "green";
+  if (category === "Associate" || category === "Student") return "green";
   return "silver";
 }
 
