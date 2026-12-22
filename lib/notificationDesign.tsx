@@ -2,7 +2,7 @@
 
 import type { GlyphSet } from "@/lib/glyphs";
 import { SITE_URL } from "@/lib/site";
-import { pronouns, type NotificationRecord } from "@/lib/notifications";
+import { nameHasTitle, pronouns, type NotificationRecord } from "@/lib/notifications";
 import {
   clean, DEFAULT_THEME, Divider, DOC_THEMES, DOC_W, dottedDate, GOLD, GOLD_TEXT, loadDocAssets, LOGO_RATIO, longDate, MAROON,
   Page, Paragraph, qrDataUrl, renderDoc, Seal, SignatureBlock, VerifyQr, type DocFormat, type DocTheme, type DocThemeKey, type Run,
@@ -22,7 +22,7 @@ function Notification({ m, n, t, logo, signature, stamp, glyphs, qr, president }
   const { subject, possessive } = pronouns(n.relation);
   const unit = clean(n.unit);
   const appointment: Run[] = [
-    "This is to notify that", { strong: `${clean(n.honorific)} ${name}`.trim() },
+    "This is to notify that", { strong: `${nameHasTitle(name) ? "" : clean(n.honorific)} ${name}`.trim() },
     ...(clean(n.relativeName) ? [n.relation, { strong: clean(n.relativeName) }] : []),
     "is hereby notified as", { strong: clean(n.post) }, ",",
     ...(unit ? ["Chamber of Food & Agriculture,", { strong: unit }, ","] : ["Chamber of Food & Agriculture Pakistan,"]),

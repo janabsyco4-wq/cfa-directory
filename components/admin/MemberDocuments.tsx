@@ -6,7 +6,8 @@ import DownloadButton from "@/components/admin/DownloadButton";
 import DateField from "@/components/admin/DateField";
 import { Feedback, Field, inputCls, Panel, primaryBtn, secondaryBtn } from "@/components/admin/FormField";
 import {
-  HONORIFICS, notificationLimit, notificationList, notificationState, RELATIONS, STATE_LABEL,
+  HONORIFICS, notificationLimit, notificationList, notificationState, RELATIONS, splitDesignation, STATE_LABEL,
+  suggestedHonorific, suggestedRelation,
   type NotificationInput, type NotificationRecord, type Relation,
 } from "@/lib/notifications";
 
@@ -15,6 +16,7 @@ export interface DocumentMember {
   firstName: string;
   lastName: string;
   fatherName?: string;
+  membershipCategory?: string;
   designation?: string;
   district?: string;
   /** yyyy-mm-dd; a notification can't run past it. */
@@ -35,16 +37,20 @@ function today() {
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" });
 
-/** "President, District Jhelum" → post "President", unit "District Jhelum". */
+/**
+ * The form as it starts: "President, District Jhelum" → post "President", unit "District Jhelum";
+ * women members get "Ms." and "D/O"; a name that already has a title ("Dr.") gets no "Mr.".
+ */
 function suggested(m: DocumentMember): NotificationInput {
-  const designation = (m.designation ?? "").trim();
-  const comma = designation.indexOf(",");
-  const post = comma > 0 ? designation.slice(0, comma).trim() : /^(nil|n\/a|-)$/i.test(designation) ? "" : designation;
-  const unit = comma > 0 ? designation.slice(comma + 1).trim() : m.district ? `District ${m.district}` : "";
+  const { post, unit } = splitDesignation(m.designation, m.district);
   const from = today();
   // Always runs until the membership expires (or this year's end without an expiry date).
   const to = notificationLimit(m.expiryDate);
-  return { honorific: "Mr.", relation: "S/O", relativeName: m.fatherName ?? "", post, unit, from, to };
+  return {
+    honorific: suggestedHonorific(m.firstName ?? "", m.membershipCategory),
+    relation: suggestedRelation(m.membershipCategory),
+    relativeName: m.fatherName ?? "", post, unit, from, to,
+  };
 }
 
 async function errorOf(res: Response) {
@@ -66,6 +72,12 @@ export default function MemberDocuments({ memberId, member }: { memberId: string
   // The notification always ends here; it isn't typed in.
   const limit = notificationLimit(expiry);
   const set = <K extends keyof NotificationInput>(key: K, value: NotificationInput[K]) => setForm((f) => ({ ...f, [key]: value }));
+  // Keep the title in step with the relation: a daughter or wife is not "Mr.", a son not "Ms.".
+  const pickRelation = (relation: Relation) => setForm((f) => ({
+    ...f, relation,
+    honorific: relation === "S/O" ? (/^(Mrs|Ms)\.$/.test(f.honorific) ? "Mr." : f.honorific)
+      : f.honorific === "Mr." ? (relation === "W/O" ? "Mrs." : "Ms.") : f.honorific,
+  }));
 
   async function issue(e: FormEvent) {
     e.preventDefault();
@@ -171,7 +183,10 @@ export default function MemberDocuments({ memberId, member }: { memberId: string
           )}
 
           <form onSubmit={issue} className="rounded-xl border border-gray-800 bg-gray-950/40 p-4 space-y-4">
-            <p className="text-white text-sm font-bold">Issue a new notification</p>
+            <div>
+              <p className="text-white text-sm font-bold">Issue a new notification</p>
+              <p className="text-gray-500 text-xs mt-0.5">Filled in from the member&apos;s saved post and district. If you changed them above, save the member first, then open this page again.</p>
+            </div>
             <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3">
               <Field label="Title">
                 <select value={form.honorific} onChange={(e) => set("honorific", e.target.value)} className={inputCls}>
@@ -185,7 +200,7 @@ export default function MemberDocuments({ memberId, member }: { memberId: string
             </div>
             <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3">
               <Field label="Relation" hint="S/O prints “he”; D/O and W/O print “she”.">
-                <select value={form.relation} onChange={(e) => set("relation", e.target.value as Relation)} className={inputCls}>
+                <select value={form.relation} onChange={(e) => pickRelation(e.target.value as Relation)} className={inputCls}>
                   {RELATIONS.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
               </Field>

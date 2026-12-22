@@ -70,6 +70,63 @@ export const STATE_LABEL: Record<NotificationState, string> = {
   ended: "Period ended",
 };
 
+// A title already written into the name ("Dr. Raja Iftikhar", "Conl. (R) Shaukat"): no "Mr." in front.
+const NAME_TITLE = /^(dr|engr|prof|col|conl|lt|maj|capt|brig|gen|mr|mrs|ms|miss|hafiz|justice)\b\.?/i;
+export const nameHasTitle = (name: string) => NAME_TITLE.test(name.trim());
+
+/** The salutation in front of the name: none if the name carries a title, "Ms." for women, else "Mr.". */
+export function suggestedHonorific(name: string, category?: string) {
+  if (nameHasTitle(name)) return "";
+  return category === "Women" ? "Ms." : "Mr.";
+}
+
+/** Women members are daughters (or wives) of; everyone else a son of. */
+export const suggestedRelation = (category?: string): Relation => (category === "Women" ? "D/O" : "S/O");
+
+// Where the area begins in a post written without a comma: "President Tehsil Pind Dadan Khan".
+const AREA_START = /\s+(?=(tehsil|district|distirct|distict|division|region|province|punjab|sindh|balochistan|khyber|k\.?p\.?k|ajk|gilgit|pakistan|federation|food chapter|women wing|student wing|minority wing|rawalpindi|lahore|sargodha|faisalabad|gujranwala|gujrat|multan|sahiwal|sukkur|sukkar|larkana|bahawalpur|dera ghazi khan|hyderabad|karachi|peshawar|quetta|islamabad)\b)/i;
+
+/**
+ * Splits the member's post into the post and the Chamber unit it belongs to:
+ * "President, District Jhelum" and "President District Jhelum" → President / District Jhelum;
+ * "Vice President Jhelum" (the member's district) → Vice President / District Jhelum;
+ * a post with no area, like "Executive Member", belongs to the member's district.
+ */
+export function splitDesignation(designation?: string, district?: string): { post: string; unit: string } {
+  // The document already prints "Chamber of Food & Agriculture" before the unit.
+  const d = (designation ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*,?\s*\bchamber of food\s*(&|and)?\s*agriculture\b\s*,?/gi, " ")
+    .replace(/^(sr|snr)\s*[,.]\s*/i, "Sr. ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const home = (district ?? "").trim();
+  const homeUnit = home ? `District ${home}` : "";
+  if (!d || /^(nil+|n\/a|-)$/i.test(d)) return { post: "", unit: homeUnit };
+  const done = (post: string, unit: string) => ({ post: post.trim(), unit: unit.trim() });
+  // First place an area name starts that isn't inside brackets: "Vice President (Minority Wing) District Sargodha".
+  const areaAt = (text: string) => {
+    const re = new RegExp(AREA_START.source, "gi");
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      const before = text.slice(0, m.index);
+      if (m.index > 0 && (before.match(/\(/g) ?? []).length === (before.match(/\)/g) ?? []).length) return m.index;
+    }
+    return -1;
+  };
+  const comma = d.indexOf(",");
+  if (comma > 0) {
+    // "Joint Secretary Tehsil Deena, District Jhelum" → Joint Secretary / Tehsil Deena, District Jhelum
+    const head = d.slice(0, comma), at = areaAt(head);
+    return at > 0 ? done(head.slice(0, at), `${head.slice(at).trim()}, ${d.slice(comma + 1).trim()}`) : done(head, d.slice(comma + 1));
+  }
+  const at = areaAt(d);
+  if (at > 0) return done(d.slice(0, at), d.slice(at));
+  if (home && new RegExp(`\\s+${home.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i").test(d)) {
+    return done(d.slice(0, d.length - home.length), homeUnit);
+  }
+  return done(d, homeUnit);
+}
+
 /** Daughters and wives are "she"; everyone else "he". */
 export function pronouns(relation: string) {
   return relation === "S/O" ? { subject: "He", possessive: "his" } : { subject: "She", possessive: "her" };
