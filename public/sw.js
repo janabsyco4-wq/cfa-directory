@@ -6,7 +6,7 @@
 //   - the public pages below: always fetched fresh when online (so contact details and other
 //     admin edits show at once); the last copy is shown only when there is no internet
 //
-// What it never touches: /api (members, verify, cards, PDFs), /admin, other websites
+// What it never touches: /api (members, verify, cards, PDFs), /admin, /account, /login, other websites
 // (member photos on Cloudinary) and anything that is not a GET.
 
 const VERSION = "v2"; // bump when a cached file (logo, icon) changes, so phones fetch it again
@@ -59,6 +59,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/api") return;
   if (url.pathname.startsWith("/admin")) return;
+  // Signed-in pages hold one person's details: never keep a copy on the phone.
+  if (url.pathname.startsWith("/account") || url.pathname === "/login") return;
   if (url.pathname === "/sw.js") return;
 
   // Next.js page data for in-app navigation: always live. If it fails, Next.js reloads the

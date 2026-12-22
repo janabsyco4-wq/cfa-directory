@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import MemberForm, { MemberFormData } from "@/components/admin/MemberForm";
 import MemberDocuments, { type DocumentMember } from "@/components/admin/MemberDocuments";
+import MemberLogin from "@/components/admin/MemberLogin";
 
 export default function EditMemberClient({ memberId }: { memberId: string }) {
   const [data, setData]       = useState<(MemberFormData & Pick<DocumentMember, "notifications">) | null>(null);
@@ -53,6 +54,11 @@ export default function EditMemberClient({ memberId }: { memberId: string }) {
   return (
     <>
       <MemberForm mode="edit" memberId={memberId} initialData={data ?? undefined} />
+      {data && (
+        <div className="max-w-5xl mx-auto mt-6">
+          <MemberLogin memberId={memberId} membershipNo={data.membershipNo} name={`${data.firstName} ${data.lastName}`.trim()} />
+        </div>
+      )}
       {data && <MemberDocuments memberId={memberId} member={data} />}
     </>
   );

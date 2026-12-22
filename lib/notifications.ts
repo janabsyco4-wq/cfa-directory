@@ -70,8 +70,14 @@ export const STATE_LABEL: Record<NotificationState, string> = {
   ended: "Period ended",
 };
 
-// A title already written into the name ("Dr. Raja Iftikhar", "Conl. (R) Shaukat"): no "Mr." in front.
-const NAME_TITLE = /^(dr|engr|prof|col|conl|lt|maj|capt|brig|gen|mr|mrs|ms|miss|hafiz|justice)\b\.?/i;
+// A title already written into the name ("Dr. Raja Iftikhar", "Conl. (R) Shaukat", "Mian Ashfaq",
+// "Ch Aftab", "Syed Waqar"): no "Mr." in front.
+const NAME_TITLE = new RegExp(
+  "^(dr|engr|prof|col|conl|lt|maj|capt|brig|gen|mr|mrs|ms|miss|hafiz|justice" +
+    "|mian|ch|chaudhry|chaudhary|choudhry|chohdry|malik|rana|raja|rao|syed|sayed|sheikh|shaikh" +
+    "|haji|sardar|pir|makhdoom|khawaja|khwaja|nawab|mir)\\b\\.?",
+  "i",
+);
 export const nameHasTitle = (name: string) => NAME_TITLE.test(name.trim());
 
 /** The salutation in front of the name: none if the name carries a title, "Ms." for women, else "Mr.". */

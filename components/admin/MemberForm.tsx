@@ -68,10 +68,11 @@ const CNIC_RE = /^\d{5}-\d{7}-\d$/;
 interface Props {
   initialData?: Partial<MemberFormData>;
   memberId?: string;          // present on edit
+  applicationId?: string;     // adding a member from a website application
   mode: "new" | "edit";
 }
 
-export default function MemberForm({ initialData, memberId, mode }: Props) {
+export default function MemberForm({ initialData, memberId, mode, applicationId }: Props) {
   const router  = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -186,6 +187,7 @@ export default function MemberForm({ initialData, memberId, mode }: Props) {
       fee: Number(form.fee),
       expiryDate: form.expiryDate || null,
       photoFrame: form.photo ? frame : undefined,
+      ...(mode === "new" && applicationId ? { applicationId } : {}),
     };
 
     try {
@@ -202,7 +204,7 @@ export default function MemberForm({ initialData, memberId, mode }: Props) {
 
       setSuccess(mode === "new" ? "Member added successfully!" : "Member updated successfully!");
       if (mode === "new") {
-        setTimeout(() => router.push("/admin/members"), 1000);
+        setTimeout(() => router.push(applicationId ? `/admin/applications/${applicationId}` : "/admin/members"), 1000);
       }
     } catch {
       setError("Something went wrong. Please try again.");

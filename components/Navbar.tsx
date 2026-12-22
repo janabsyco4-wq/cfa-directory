@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X, LogIn } from "lucide-react";
+import { Menu, X, LogIn, ShieldCheck } from "lucide-react";
 import { navLinks } from "@/lib/site";
 
 function isActive(pathname: string, href: string) {
@@ -77,7 +77,7 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`relative px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                     active ? "text-forest" : "text-muted hover:text-ink"
                   }`}
                 >
@@ -94,10 +94,15 @@ export default function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {/* In the app the tab bar holds the pages, so the top bar keeps only this button. */}
-            <Link href="/admin/login" className="btn btn-primary hidden sm:inline-flex lg:hidden xl:inline-flex app:inline-flex! app:px-3! app:text-[13px]! whitespace-nowrap flex-shrink-0 !min-h-0 !py-2.5">
-              <LogIn size={15} aria-hidden />
+            {/* Chamber staff sign in here; the app keeps only the member button, its top bar is narrow. */}
+            <Link href="/admin/login" className="btn btn-outline hidden sm:inline-flex lg:hidden xl:inline-flex app:hidden! whitespace-nowrap flex-shrink-0 !min-h-0 !py-[9px] !px-3.5">
+              <ShieldCheck size={15} aria-hidden />
               Admin login
+            </Link>
+            {/* In the app the tab bar holds the pages, so the top bar keeps only this button. */}
+            <Link href="/login" className="btn btn-primary hidden sm:inline-flex lg:hidden xl:inline-flex app:inline-flex! app:px-3! app:text-[13px]! whitespace-nowrap flex-shrink-0 !min-h-0 !py-2.5">
+              <LogIn size={15} aria-hidden />
+              Member login
             </Link>
             <button
               type="button"
@@ -137,21 +142,23 @@ export default function Navbar() {
                         active ? "text-forest" : "text-ink"
                       }`}
                     >
-                      {link.label}
+                      {link.long ?? link.label}
                       {active && <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden />}
                     </Link>
                   </li>
                 );
               })}
             </ul>
-            <Link
-              href="/admin/login"
-              onClick={() => setOpen(false)}
-              className="btn btn-primary w-full mt-3 sm:hidden"
-            >
-              <LogIn size={15} aria-hidden />
-              Admin login
-            </Link>
+            <div className="grid grid-cols-2 gap-2 mt-3 sm:hidden">
+              <Link href="/admin/login" onClick={() => setOpen(false)} className="btn btn-outline w-full">
+                <ShieldCheck size={15} aria-hidden />
+                Admin login
+              </Link>
+              <Link href="/login" onClick={() => setOpen(false)} className="btn btn-primary w-full">
+                <LogIn size={15} aria-hidden />
+                Member login
+              </Link>
+            </div>
           </nav>
         </div>
         </>

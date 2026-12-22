@@ -47,7 +47,7 @@ export default async function Footer() {
             <ul className="sm:space-y-2.5 text-[15px] sm:text-sm">
               {navLinks.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-white transition-colors">{l.label}</Link>
+                  <Link href={l.href} className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-white transition-colors">{l.long ?? l.label}</Link>
                 </li>
               ))}
               <li>

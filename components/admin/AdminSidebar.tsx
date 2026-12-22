@@ -6,14 +6,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Users, UserPlus, LogOut,
-  Menu, X, ExternalLink, CreditCard, Building2, UserCog, Download,
+  Menu, X, ExternalLink, CreditCard, Building2, UserCog, Download, Send, ClipboardList,
 } from "lucide-react";
 
 const navItems = [
   { href: "/admin",              label: "Dashboard",          icon: LayoutDashboard },
   { href: "/admin/members",      label: "Members",            icon: Users           },
   { href: "/admin/members/new",  label: "Add Member",         icon: UserPlus        },
+  { href: "/admin/applications", label: "Applications",       icon: ClipboardList   },
   { href: "/admin/cards",        label: "Membership Cards",   icon: CreditCard      },
+  { href: "/admin/messages",     label: "Messages",           icon: Send            },
   { href: "/admin/exports",      label: "Exports",            icon: Download        },
   { href: "/admin/organization", label: "Organization Setup", icon: Building2       },
   { href: "/admin/profile",      label: "Profile & Security", icon: UserCog         },
@@ -24,6 +26,13 @@ export default function AdminSidebar() {
   const router   = useRouter();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  // Applications still waiting, shown beside the menu item; checked again on each page change.
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/applications?count=1").then((r) => (r.ok ? r.json() : null)).then((j) => { if (!cancelled && j) setWaiting(j.waiting ?? 0); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +92,10 @@ export default function AdminSidebar() {
               }`}
             >
               <Icon size={17} className="flex-shrink-0" aria-hidden />
-              {label}
+              <span className="flex-1">{label}</span>
+              {href === "/admin/applications" && waiting > 0 && (
+                <span className="min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold text-gray-950" aria-label={`${waiting} waiting`}>{waiting}</span>
+              )}
             </Link>
           );
         })}

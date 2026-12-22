@@ -16,7 +16,7 @@ export function isCloudinaryConfigured(): boolean {
   return vals.every((v) => !!v && !/paste_your|your_/i.test(v));
 }
 
-export type UploadKind = "photo" | "card" | "brand";
+export type UploadKind = "photo" | "card" | "brand" | "application";
 
 const UPLOAD_PRESETS: Record<UploadKind, { folder: string; prefix: string; format?: string }> = {
   // Raster output keeps uncommon photo formats browser-friendly without cropping.
@@ -25,6 +25,8 @@ const UPLOAD_PRESETS: Record<UploadKind, { folder: string; prefix: string; forma
   card:  { folder: "cfa-cards", prefix: "card" },
   // PNG keeps logo and signature transparency.
   brand: { folder: "cfa-brand", prefix: "brand", format: "png" },
+  // Papers sent with a membership application (payment slips, letters, certificates): kept as sent.
+  application: { folder: "cfa-applications", prefix: "app" },
 };
 
 export function getPhotoUploadSignature(kind: UploadKind = "photo") {

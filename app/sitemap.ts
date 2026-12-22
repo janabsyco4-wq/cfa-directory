@@ -10,6 +10,7 @@ const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Si
   { path: "/",           priority: 1.0, changeFrequency: "daily" },
   { path: "/members",    priority: 0.9, changeFrequency: "daily" },
   { path: "/verify",     priority: 0.8, changeFrequency: "monthly" },
+  { path: "/join",       priority: 0.8, changeFrequency: "monthly" },
   { path: "/about",      priority: 0.7, changeFrequency: "monthly" },
   { path: "/leadership", priority: 0.6, changeFrequency: "monthly" },
   { path: "/contact",    priority: 0.6, changeFrequency: "monthly" },

@@ -4,8 +4,8 @@ import type { UploadKind } from "@/lib/cloudinary";
  * Uploads straight from the browser to Cloudinary with a server-issued signature;
  * going direct avoids the hosting platform's request-body limit. Returns the secure URL.
  */
-export async function uploadImage(file: File, kind: UploadKind = "photo"): Promise<string> {
-  const authorization = await fetch("/api/admin/upload", {
+export async function uploadImage(file: File, kind: UploadKind = "photo", signer = "/api/admin/upload"): Promise<string> {
+  const authorization = await fetch(signer, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ kind }),

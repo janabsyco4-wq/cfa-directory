@@ -66,10 +66,12 @@ export const leadership = [
   },
 ];
 
-export const navLinks = [
+// "long" is shown in the phone menu, where there is room; the top bar uses the short label.
+export const navLinks: { href: string; label: string; long?: string }[] = [
   { href: "/",           label: "Home" },
   { href: "/members",    label: "Members Directory" },
   { href: "/verify",     label: "Verify Member" },
+  { href: "/join",       label: "Join", long: "Become a Member" },
   { href: "/about",      label: "About CFA" },
   { href: "/leadership", label: "Leadership" },
   { href: "/contact",    label: "Contact" },

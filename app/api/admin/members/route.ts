@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
+import { isValidObjectId } from "mongoose";
 import Member from "@/models/Member";
+import Application from "@/models/Application";
 import { requireAdmin } from "@/lib/admin";
 import { normalizeFrame } from "@/lib/photoFrame";
 import { adminMemberQuery, memberSaveError, revalidateMemberPages } from "@/lib/members";
@@ -32,13 +34,14 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST — create new member
+// POST — create new member. With applicationId, the website application it came from is marked approved.
 export async function POST(req: NextRequest) {
-  if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     await connectDB();
-    const body = await req.json();
+    const { applicationId, ...body } = await req.json();
     if (body.photoFrame) body.photoFrame = normalizeFrame(body.photoFrame);
     body.membershipNo = formatMemberNo(String(body.membershipNo ?? ""));
     if (!body.membershipNo) return NextResponse.json({ error: "Membership No is required." }, { status: 400 });
@@ -57,6 +60,12 @@ export async function POST(req: NextRequest) {
     }
 
     const member = await Member.create(body);
+    if (typeof applicationId === "string" && isValidObjectId(applicationId)) {
+      await Application.updateOne(
+        { _id: applicationId, status: { $ne: "approved" } },
+        { $set: { status: "approved", member: member._id, reviewedBy: admin.name || admin.login, reviewedAt: new Date() } },
+      );
+    }
     revalidateMemberPages(String(member._id));
     return NextResponse.json({ member }, { status: 201 });
   } catch (err: unknown) {

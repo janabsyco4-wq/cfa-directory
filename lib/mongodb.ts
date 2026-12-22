@@ -25,7 +25,8 @@ export async function connectDB(): Promise<typeof mongoose> {
   if (!cached.promise) {
     cached.promise = mongoose.connect(MONGODB_URI, {
       bufferCommands: false,
-      serverSelectionTimeoutMS: 10000,
+      // This PC's internet can take 6-8 s just to find the database, so wait longer when running locally.
+      serverSelectionTimeoutMS: process.env.NODE_ENV === "development" ? 45000 : 10000,
     });
   }
 
