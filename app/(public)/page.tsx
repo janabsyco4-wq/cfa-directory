@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import Form from "next/form";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Handshake, Landmark, LockKeyhole, MapPin, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Handshake, Landmark, LockKeyhole, MapPin, Search, ShieldCheck, UserPlus } from "lucide-react";
 import MemberCard from "@/components/MemberCard";
 import { CATEGORIES } from "@/lib/directory";
 import { getDirectoryStats, getDistrictCounts, getFeaturedMembers } from "@/lib/members";
@@ -172,7 +172,10 @@ export default async function HomePage() {
               <button type="submit" className="btn btn-gold h-12 sm:h-auto px-6">Search</button>
             </Form>
 
-            <div className="animate-rise mt-6 flex flex-col sm:flex-row gap-3" style={{ animationDelay: "240ms" }}>
+            <div className="animate-rise mt-6 flex flex-col sm:flex-row sm:flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
+              <Link href="/join" className="btn btn-gold">
+                <UserPlus size={16} aria-hidden /> Become a Member
+              </Link>
               <Link href="/members" className="btn bg-white text-forest-deep hover:bg-canvas">
                 Browse Member Directory <ArrowRight size={16} aria-hidden />
               </Link>
@@ -461,6 +464,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+            <Link href="/join" className="btn btn-gold"><UserPlus size={16} aria-hidden /> Become a Member</Link>
             <Link href="/verify" className="btn btn-primary">Verify Member</Link>
             <Link href="/members" className="btn btn-outline">Members Directory</Link>
           </div>
