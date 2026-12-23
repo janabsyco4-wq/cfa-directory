@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import AccountShell from "@/components/account/AccountShell";
 import { connectDB } from "@/lib/mongodb";
 import { normalizeFrame } from "@/lib/photoFrame";
-import { currentAccount, memberInbox } from "@/lib/portal";
+import { currentAccount, memberInbox, portalSessionKept } from "@/lib/portal";
+import { PORTAL_IDLE_MS } from "@/lib/portalConfig";
 import Member from "@/models/Member";
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
       photo={member.photo || undefined}
       frame={member.photo && member.photoFrame ? normalizeFrame(member.photoFrame) : undefined}
       unread={unread}
+      idleMs={(await portalSessionKept()) ? undefined : PORTAL_IDLE_MS}
     >
       {children}
     </AccountShell>

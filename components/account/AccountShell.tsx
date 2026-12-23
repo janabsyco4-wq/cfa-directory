@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bell, CreditCard, FileBadge, Globe, KeyRound, LayoutDashboard, Loader2, LogOut, UserRound, type LucideIcon,
 } from "lucide-react";
 import MemberPhoto from "@/components/MemberPhoto";
+import IdleGuard from "@/components/account/IdleGuard";
 import type { PhotoFrame } from "@/lib/photoFrame";
 
 type Item = { href: string; label: string; short: string; icon: LucideIcon; badge?: boolean; mobile?: boolean };
@@ -36,12 +37,11 @@ function Badge({ n, className = "" }: { n: number; className?: string }) {
 }
 
 export default function AccountShell({
-  name, membershipNo, photo, frame, unread: initialUnread, children,
+  name, membershipNo, photo, frame, unread: initialUnread, idleMs, children,
 }: {
-  name: string; membershipNo: string; photo?: string; frame?: PhotoFrame; unread: number; children: React.ReactNode;
+  name: string; membershipNo: string; photo?: string; frame?: PhotoFrame; unread: number; idleMs?: number; children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [unread, setUnread] = useState(initialUnread);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -58,8 +58,8 @@ export default function AccountShell({
   async function signOut() {
     setSigningOut(true);
     await fetch("/api/account/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/login");
-    router.refresh();
+    // A full page load, so nothing of this account stays in memory for the next person.
+    window.location.replace("/login");
   }
 
   const avatar = (size: string) => (
@@ -70,6 +70,7 @@ export default function AccountShell({
 
   return (
     <div className="min-h-dvh bg-canvas lg:pl-64">
+      {idleMs && <IdleGuard idleMs={idleMs} />}
       {/* Side menu: computers and tablets in landscape */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-line bg-white">
         <Link href="/" className="h-16 flex items-center gap-2.5 px-5 border-b border-line">
@@ -125,6 +126,10 @@ export default function AccountShell({
             <Badge n={unread} className="absolute -top-0.5 -right-0.5 !h-[18px] !min-w-[18px] !px-1 !text-[10px]" />
           </Link>
           <Link href="/account/profile" aria-label="My profile">{avatar("w-9 h-9 block")}</Link>
+          <button type="button" onClick={signOut} disabled={signingOut} aria-label="Sign out" title="Sign out"
+            className="-mr-2 w-11 h-11 inline-flex items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-700">
+            {signingOut ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <LogOut size={20} aria-hidden />}
+          </button>
         </div>
       </header>
 

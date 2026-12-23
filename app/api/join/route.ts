@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { applicationNumber, parseApplication } from "@/lib/applications";
+import { takeAttempt } from "@/lib/rateLimit";
 import Application from "@/models/Application";
 
 // POST /api/join — a membership application from the website's "Become a member" form.
@@ -15,6 +16,9 @@ export async function POST(req: NextRequest) {
 
   try {
     await connectDB();
+    if (!(await takeAttempt(req, "join", 30, 60 * 60 * 1000)).ok) {
+      return NextResponse.json({ error: "Too many applications from this connection. Please try again in an hour." }, { status: 429 });
+    }
     // Same CNIC with an application still waiting: point them to it instead of a second one.
     const waiting = await Application.findOne({ cnic: String(parsed.data.cnic), status: "new" }).select("appNo").lean();
     if (waiting) {

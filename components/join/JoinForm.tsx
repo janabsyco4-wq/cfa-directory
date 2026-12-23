@@ -18,7 +18,7 @@ type Doc = { kind: string; url: string; name: string };
 type Form = {
   category: ApplyCategory | "";
   fullName: string; fatherName: string; cnic: string; ntn: string; dateOfBirth: string; gender: "" | "Male" | "Female";
-  qualification: string; phone: string; whatsapp: string; email: string; address: string; district: string; country: string; photo: string;
+  qualification: string; phone: string; whatsapp: string; email: string; address: string; district: string; country: string; photo: string; proof: string;
   organization: string; designation: string; institution: string; program: string;
   firmName: string; nature: string; sectors: string[]; businessAddress: string; businessDistrict: string;
   landAcres: string; officePhone: string; businessNtn: string; proposer: Person; seconder: Person; documents: Doc[];
@@ -29,7 +29,7 @@ type Step = "category" | "details" | "business" | "payment" | "review";
 
 const EMPTY: Form = {
   category: "", fullName: "", fatherName: "", cnic: "", ntn: "", dateOfBirth: "", gender: "", qualification: "",
-  phone: "", whatsapp: "", email: "", address: "", district: "", country: "", photo: "",
+  phone: "", whatsapp: "", email: "", address: "", district: "", country: "", photo: "", proof: "",
   organization: "", designation: "", institution: "", program: "",
   firmName: "", nature: "", sectors: [], businessAddress: "", businessDistrict: "", landAcres: "", officePhone: "", businessNtn: "",
   proposer: { name: "", membershipNo: "", firmPhone: "" }, seconder: { name: "", membershipNo: "", firmPhone: "" }, documents: [],
@@ -207,6 +207,7 @@ export default function JoinForm({ districts }: { districts: string[] }) {
       if (f.category === "Overseas" && !f.country.trim()) return "Enter the country you live in.";
       if (f.category === "Student" && (!f.institution.trim() || !f.program.trim())) return "Enter your institution and degree.";
       if (!cat?.full && f.category !== "Student" && !f.organization.trim()) return "Enter your organization or business name.";
+      if (cat?.proof && !f.proof) return `Upload: ${cat.proof.label}.`;
       return "";
     }
     if (s === "business") {
@@ -302,7 +303,7 @@ export default function JoinForm({ districts }: { districts: string[] }) {
 
       <div className="space-y-5">
         {step === "category" && (
-          <Section icon={UserRound} title="Choose your membership" intro="Honorary membership is given by the Chamber and is not applied for.">
+          <Section icon={UserRound} title="Choose your membership">
             <div role="radiogroup" className="grid sm:grid-cols-2 gap-3">
               {APPLY_CATEGORIES.map((c) => {
                 const on = form.category === c.id;
@@ -396,6 +397,13 @@ export default function JoinForm({ districts }: { districts: string[] }) {
                 </div>
               </Section>
             ) : null}
+
+            {cat?.proof && (
+              <Section icon={Paperclip} title="Proof" intro={cat.proof.hint}>
+                <span className="block text-sm font-semibold text-ink mb-1.5">{cat.proof.label} <span className="text-red-600">*</span></span>
+                <Uploader value={form.proof} kind="application" accept="image/*,application/pdf" label="Upload picture" onChange={(u) => set("proof", u)} />
+              </Section>
+            )}
           </>
         )}
 
@@ -600,7 +608,7 @@ function Review({ form, steps, onEdit, declaration, onDeclaration }: {
         ["Address", form.address], ["City / district", form.district], ["Country", form.country],
         ["Institution", form.institution], ["Degree / programme", form.program],
         ["Organization", cat.full ? undefined : form.organization], ["Designation", cat.full ? undefined : form.designation],
-        ["Photo", form.photo ? "Uploaded" : ""],
+        ["Photo", form.photo ? "Uploaded" : ""], ["Proof", cat.proof && form.proof ? "Uploaded" : ""],
       ])}
       {steps.includes("business") && block("Business", "business", [
         ["Firm / company", form.firmName], ["Your designation", form.designation], ["Nature of business", form.nature], ["Sectors", form.sectors.join(", ")],

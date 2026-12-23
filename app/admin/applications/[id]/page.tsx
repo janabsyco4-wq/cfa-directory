@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { isValidObjectId } from "mongoose";
 import { ArrowLeft, FileText } from "lucide-react";
 import { connectDB } from "@/lib/mongodb";
-import { CORPORATE_DOCUMENTS, STATUS_LABEL } from "@/lib/membership";
+import { CORPORATE_DOCUMENTS, STATUS_LABEL, categoryInfo } from "@/lib/membership";
 import Application from "@/models/Application";
 import ApplicationActions from "./ApplicationActions";
 
@@ -86,6 +86,17 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
             <p className="mt-3 text-xs text-gray-500">Match the reference and amount with the bank statement before approving.</p>
           </div>
           {a.payment.screenshot && <FileTile url={a.payment.screenshot} label="Payment screenshot (open full size)" />}
+        </section>
+      )}
+
+      {a.proof && (
+        <section className="bg-gray-900 border border-gray-800 rounded-2xl p-5 grid sm:grid-cols-[1fr_240px] gap-5">
+          <div>
+            <p className="text-gray-400 text-xs font-semibold uppercase tracking-wider">Proof</p>
+            <p className="mt-3 text-white text-sm font-semibold">{categoryInfo(a.category)?.proof?.label ?? "Proof"}</p>
+            <p className="mt-1 text-xs text-gray-500">Check that it is genuine and matches the applicant before approving.</p>
+          </div>
+          <FileTile url={a.proof} label="Proof (open full size)" />
         </section>
       )}
 

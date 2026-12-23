@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { getIronSession } from "iron-session";
 import { connectDB } from "@/lib/mongodb";
 import { tidyDistrict } from "@/lib/districts";
+import { PORTAL_REFRESH_MS, portalExpiry, portalSessionOptions, type PortalSession } from "@/lib/portalConfig";
 import Account, { type IAccount } from "@/models/Account";
 import Message, { type IMessage } from "@/models/Message";
 import Member from "@/models/Member";
@@ -17,32 +18,22 @@ import type { QueryFilter, Types } from "mongoose";
 export const PORTAL_PASSWORD_RULE = "Use at least 8 characters, with at least one letter and one number.";
 export const MAX_FAILED = 5;
 export const LOCK_MS = 15 * 60 * 1000;
-const SESSION_DAYS = 30;
-
-interface PortalSession {
-  accountId?: string;
-  sessionVersion?: number;
-  loginAt?: number;
-}
-
-const portalSessionOptions = {
-  password: process.env.SESSION_SECRET as string,
-  cookieName: "cfa_portal_session",
-  cookieOptions: {
-    secure: process.env.NODE_ENV === "production",
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
-  },
-};
 
 async function portalSession() {
-  return getIronSession<PortalSession>(await cookies(), portalSessionOptions);
+  return getIronSession<PortalSession>(await cookies(), portalSessionOptions());
 }
 
-export function portalPasswordProblem(pw: string): string | null {
-  return pw.length < 8 || pw.length > 128 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw) ? PORTAL_PASSWORD_RULE : null;
+const EASY = /^(password|passw0rd|pakistan|qwerty|abcd?|admin|welcome|chamber|cfa|cfap|cfapak|member|test)[\W_]*\d+[\W_]*$/i;
+
+/** What is wrong with a new password, or null. `login` is the account's own, which must not be in it. */
+export function portalPasswordProblem(pw: string, login: string): string | null {
+  // bcrypt reads only the first 72 bytes.
+  if (Buffer.byteLength(pw) > 72) return "That password is too long. Use up to 72 characters.";
+  if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return PORTAL_PASSWORD_RULE;
+  if (EASY.test(pw) || memberLoginKey(pw).includes(memberLoginKey(login))) {
+    return "That password is too easy to guess. Do not use your membership number or words like \"password\" or \"pakistan\".";
+  }
+  return null;
 }
 
 export const hashPortalPassword = (pw: string) => bcrypt.hash(pw, 12);
@@ -71,22 +62,39 @@ export function loginKey(typed: string) {
   return t.includes("@") ? t.toLowerCase() : memberLoginKey(t);
 }
 
-export async function startPortalSession(account: IAccount) {
+/** A fresh session. `keep` is the "Keep me signed in" choice; left out, the current choice stays. */
+export async function startPortalSession(account: IAccount, keep?: boolean) {
   const s = await portalSession();
+  s.keep = keep ?? s.keep ?? false;
+  s.setup = account.mustChangePassword;
   s.accountId = String(account._id);
   s.sessionVersion = account.sessionVersion;
-  s.loginAt = Date.now();
+  s.loginAt = s.lastSeen = Date.now();
+  s.updateConfig(portalSessionOptions(s.keep && !s.setup));
   await s.save();
+}
+
+/** Counts activity in an open page. For route handlers; page visits are counted in middleware. */
+export async function touchPortalSession() {
+  const s = await portalSession();
+  if (!s.accountId || portalExpiry(s) || Date.now() - s.lastSeen! < PORTAL_REFRESH_MS) return;
+  s.lastSeen = Date.now();
+  s.updateConfig(portalSessionOptions(s.keep && !s.setup));
+  await s.save();
+}
+
+export async function portalSessionKept() {
+  return !!(await portalSession()).keep;
 }
 
 export async function endPortalSession() {
   (await portalSession()).destroy();
 }
 
-/** The signed-in portal account, or null (signed out, disabled, or signed out everywhere). */
+/** The signed-in portal account, or null (signed out, timed out, disabled, or signed out everywhere). */
 export const currentAccount = cache(async function currentAccount() {
   const s = await portalSession();
-  if (!s.accountId) return null;
+  if (!s.accountId || portalExpiry(s)) return null;
   await connectDB();
   const account = await Account.findById(s.accountId);
   if (!account || account.disabled || account.sessionVersion !== (s.sessionVersion ?? 0)) return null;
@@ -115,14 +123,16 @@ export function lockedText(until: Date) {
   return `Too many wrong passwords. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`;
 }
 
-export async function recordPortalFailure(account: IAccount) {
-  account.failedLogins = (account.failedLogins ?? 0) + 1;
-  if (account.failedLogins >= MAX_FAILED) {
-    account.lockUntil = new Date(Date.now() + LOCK_MS);
-    account.failedLogins = 0;
-  }
-  await account.save();
+/** Counts a wrong password (in the database, so guesses sent together all count). Returns the lock, if it caused one. */
+export async function recordPortalFailure(account: IAccount): Promise<Date | null> {
+  const now = await Account.findByIdAndUpdate(account._id, { $inc: { failedLogins: 1 } }, { new: true }).select("failedLogins").lean();
+  if (!now || now.failedLogins < MAX_FAILED) return null;
+  const lockUntil = new Date(Date.now() + LOCK_MS);
+  await Account.updateOne({ _id: account._id }, { $set: { lockUntil, failedLogins: 0 } });
+  return lockUntil;
 }
+
+export const isPortalLocked = (account: IAccount) => !!account.lockUntil && account.lockUntil.getTime() > Date.now();
 
 /** Messages a member receives: to everyone, their category, their district, or them alone. */
 export function memberMessageFilter(m: { _id: Types.ObjectId; membershipCategory?: string; district?: string }): QueryFilter<IMessage> {

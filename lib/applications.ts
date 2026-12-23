@@ -64,6 +64,11 @@ export function parseApplication(raw: unknown): { error: string } | { data: Reco
       d.designation = text(b.designation, 120);
     }
 
+    if (cat.proof) {
+      if (!isOurUpload(b.proof, "cfa-applications")) throw new Error(`Upload: ${cat.proof.label}.`);
+      d.proof = b.proof;
+    }
+
     if (cat.full) {
       d.firmName = need("firmName", "Name of firm / company", 160);
       d.organization = d.firmName;

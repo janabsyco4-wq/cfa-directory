@@ -2,12 +2,12 @@
 
 import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Upload, Loader2, Save, ArrowLeft, Camera, Trash2 } from "lucide-react";
+import { Upload, Loader2, Save, ArrowLeft, Camera, Trash2, Check, Copy, KeyRound } from "lucide-react";
 import PhotoFramer from "@/components/admin/PhotoFramer";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import DateField from "@/components/admin/DateField";
 import PhoneField from "@/components/admin/PhoneField";
-import { Field, inputCls } from "@/components/admin/FormField";
+import { Field, inputCls, secondaryBtn } from "@/components/admin/FormField";
 import { DEFAULT_FRAME, normalizeFrame, type PhotoFrame } from "@/lib/photoFrame";
 import { uploadImage } from "@/lib/uploadImage";
 import { MEMBER_STATUSES } from "@/lib/memberStatus";
@@ -82,6 +82,10 @@ export default function MemberForm({ initialData, memberId, mode, applicationId 
   const [uploading, setUploading] = useState(false);
   const [error, setError]         = useState("");
   const [success, setSuccess]     = useState("");
+  // The website login made when a member is added from an application; its password is shown only here.
+  const [newLogin, setNewLogin]   = useState<{ membershipNo: string; password: string } | null>(null);
+  const [loginNote, setLoginNote] = useState("");
+  const [copied, setCopied]       = useState(false);
   const [preview, setPreview]     = useState<string>(initialData?.photo ?? "");
   const [frame, setFrame]         = useState<PhotoFrame>(() => normalizeFrame(initialData?.photoFrame));
 
@@ -203,7 +207,9 @@ export default function MemberForm({ initialData, memberId, mode, applicationId 
       if (!res.ok) { setError(json.error ?? "Save failed."); return; }
 
       setSuccess(mode === "new" ? "Member added successfully!" : "Member updated successfully!");
-      if (mode === "new") {
+      if (json.login) setNewLogin(json.login);
+      else if (json.loginError) setLoginNote(json.loginError);
+      else if (mode === "new") {
         setTimeout(() => router.push(applicationId ? `/admin/applications/${applicationId}` : "/admin/members"), 1000);
       }
     } catch {
@@ -268,6 +274,34 @@ export default function MemberForm({ initialData, memberId, mode, applicationId 
       {success && (
         <div className="bg-green-500/10 border border-green-500/20 text-green-400 rounded-xl px-4 py-3 text-sm mb-6">
           {success}
+        </div>
+      )}
+      {(newLogin || loginNote) && (
+        <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4 sm:p-5 mb-6">
+          {newLogin ? (
+            <>
+              <p className="flex items-center gap-2 text-green-300 text-xs font-semibold uppercase tracking-wider"><KeyRound size={14} /> Website login made. Give these to the member</p>
+              <p className="mt-3 text-sm text-gray-300">Membership number: <span className="font-mono text-white">{newLogin.membershipNo}</span></p>
+              <p className="text-sm text-gray-300">Password: <span className="font-mono text-lg text-white tracking-wider">{newLogin.password}</span></p>
+              <p className="mt-1 text-xs text-gray-400">Shown only now. The member will choose their own password after signing in.</p>
+            </>
+          ) : (
+            <p className="text-sm text-amber-300">{loginNote}</p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {newLogin && (
+              <button type="button" className={`${secondaryBtn} !min-h-10`}
+                onClick={() => navigator.clipboard.writeText(
+                  `CFA Pakistan member login\nWebsite: ${window.location.origin}/login\nMembership number: ${newLogin.membershipNo}\nPassword: ${newLogin.password}\nPlease choose your own password after signing in.`,
+                ).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })}>
+                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy for WhatsApp"}
+              </button>
+            )}
+            <button type="button" className={`${secondaryBtn} !min-h-10`}
+              onClick={() => router.push(applicationId ? `/admin/applications/${applicationId}` : "/admin/members")}>
+              Done
+            </button>
+          </div>
         </div>
       )}
 

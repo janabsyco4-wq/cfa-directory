@@ -1,7 +1,7 @@
 // The membership application, as on the Chamber's printed form (v3). Shared by the online form
 // and the admin pages.
 
-export type ApplyCategory = "Corporate" | "Executive" | "Associate" | "Overseas" | "Women" | "Student";
+export type ApplyCategory = "Corporate" | "Executive" | "Associate" | "Overseas" | "Women" | "Student" | "Honorary Member";
 
 export interface CategoryInfo {
   id: ApplyCategory;
@@ -10,6 +10,8 @@ export interface CategoryInfo {
   who: string;
   /** Corporate fills the whole form; everyone else gives the basic details. */
   full: boolean;
+  /** A picture the applicant must upload to show they qualify (free categories have no payment to check). */
+  proof?: { label: string; hint: string };
 }
 
 export const APPLY_CATEGORIES: CategoryInfo[] = [
@@ -18,7 +20,10 @@ export const APPLY_CATEGORIES: CategoryInfo[] = [
   { id: "Associate", fee: 2000, currency: "PKR", who: "Supporters, startups and SMEs (non-voting)", full: false },
   { id: "Overseas", fee: 100, currency: "USD", who: "Overseas Pakistanis and international businesses", full: false },
   { id: "Women", fee: 3000, currency: "PKR", who: "Women farmers, entrepreneurs, researchers, professionals", full: false },
-  { id: "Student", fee: 0, currency: "PKR", who: "Students of agriculture, food & veterinary sciences", full: false },
+  { id: "Student", fee: 0, currency: "PKR", who: "Students of agriculture, food & veterinary sciences", full: false,
+    proof: { label: "Student card or enrolment letter", hint: "A clear photo of your student card, or a letter from your institution." } },
+  { id: "Honorary Member", fee: 0, currency: "PKR", who: "Persons of distinction recognised by the Chamber", full: false,
+    proof: { label: "Proof for honorary membership", hint: "A photo of the Chamber's nomination or invitation letter, or of an award or appointment letter." } },
 ];
 
 export const categoryInfo = (id: string) => APPLY_CATEGORIES.find((c) => c.id === id);

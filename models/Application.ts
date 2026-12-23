@@ -24,6 +24,8 @@ export interface IApplication extends Document {
   district: string;
   country: string;
   photo: string;
+  /** Student card, honorary letter, etc.: what shows a free applicant qualifies. */
+  proof: string;
 
   organization: string;
   designation: string;
@@ -62,7 +64,7 @@ const ApplicationSchema = new Schema<IApplication>(
     status: { type: String, enum: ["new", "approved", "rejected"], default: "new", index: true },
     fullName: { ...str, required: true }, fatherName: str, cnic: str, ntn: str, dateOfBirth: str,
     gender: { type: String, enum: ["Male", "Female", ""], default: "" },
-    qualification: str, phone: str, whatsapp: str, email: str, address: str, district: str, country: str, photo: str,
+    qualification: str, phone: str, whatsapp: str, email: str, address: str, district: str, country: str, photo: str, proof: str,
     organization: str, designation: str, institution: str, program: str,
     firmName: str, nature: str, sectors: { type: [String], default: [] }, businessAddress: str, businessDistrict: str,
     landAcres: str, officePhone: str, businessNtn: str,

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import Member from "@/models/Member";
 import Application from "@/models/Application";
+import Account from "@/models/Account";
+import { generatePassword, hashPortalPassword, memberLoginKey } from "@/lib/portal";
 import { requireAdmin } from "@/lib/admin";
 import { normalizeFrame } from "@/lib/photoFrame";
 import { adminMemberQuery, memberSaveError, revalidateMemberPages } from "@/lib/members";
@@ -34,7 +36,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST — create new member. With applicationId, the website application it came from is marked approved.
+// POST — create new member. With applicationId, the website application it came from is marked approved
+// and the member gets a website login; its password is returned only this once.
 export async function POST(req: NextRequest) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -66,10 +69,26 @@ export async function POST(req: NextRequest) {
         { $set: { status: "approved", member: member._id, reviewedBy: admin.name || admin.login, reviewedAt: new Date() } },
       );
     }
+    const login = typeof applicationId === "string" ? await createLogin(member._id, member.membershipNo ?? "") : undefined;
     revalidateMemberPages(String(member._id));
-    return NextResponse.json({ member }, { status: 201 });
+    return NextResponse.json({ member, ...login }, { status: 201 });
   } catch (err: unknown) {
     const { error, status } = memberSaveError(err);
     return NextResponse.json({ error }, { status });
+  }
+}
+
+/** A login for a member just added from an application. A failure here does not undo the member: the admin can still create the login from the member page. */
+async function createLogin(memberId: Types.ObjectId, membershipNo: string): Promise<{ login: { membershipNo: string; password: string } } | { loginError: string }> {
+  const problem = { loginError: "The member was added, but the login could not be made. Create it from the member page." };
+  try {
+    const key = memberLoginKey(membershipNo);
+    if (!key || await Account.exists({ $or: [{ login: key }, { member: memberId }] })) return problem;
+    const password = generatePassword();
+    await Account.create({ kind: "member", login: key, member: memberId, passwordHash: await hashPortalPassword(password), mustChangePassword: true });
+    return { login: { membershipNo, password } };
+  } catch (err) {
+    console.error("[new member login]", err);
+    return problem;
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 
@@ -23,8 +23,16 @@ export default function LoginForm() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // Coming back with the phone's Back button can show this page as it was left: "Signing in...".
+  useEffect(() => {
+    const on = (e: PageTransitionEvent) => { if (e.persisted) { setBusy(false); setPassword(""); setShow(false); } };
+    window.addEventListener("pageshow", on);
+    return () => window.removeEventListener("pageshow", on);
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -34,7 +42,7 @@ export default function LoginForm() {
       const res = await fetch("/api/account/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ login, password }),
+        body: JSON.stringify({ login, password, keep }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -68,6 +76,11 @@ export default function LoginForm() {
           </button>
         </div>
       </div>
+      <label className="flex items-start gap-3 py-1 cursor-pointer">
+        <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-forest" />
+        <span className="text-sm text-ink"><span className="font-semibold">Keep me signed in</span>
+          <span className="block text-xs text-muted">Only on your own phone or computer.</span></span>
+      </label>
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
       <button type="submit" disabled={busy} className="btn btn-primary w-full justify-center !min-h-12">
         {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <LogIn size={17} aria-hidden />}
