@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { getIronSession } from "iron-session";
 import { connectDB } from "@/lib/mongodb";
 import { tidyDistrict } from "@/lib/districts";
-import { PORTAL_REFRESH_MS, portalExpiry, portalSessionOptions, type PortalSession } from "@/lib/portalConfig";
+import { PORTAL_HINT, PORTAL_REFRESH_MS, portalExpiry, portalSessionOptions, type PortalSession } from "@/lib/portalConfig";
 import Account, { type IAccount } from "@/models/Account";
 import Message, { type IMessage } from "@/models/Message";
 import Member from "@/models/Member";
@@ -70,8 +70,12 @@ export async function startPortalSession(account: IAccount, keep?: boolean) {
   s.accountId = String(account._id);
   s.sessionVersion = account.sessionVersion;
   s.loginAt = s.lastSeen = Date.now();
-  s.updateConfig(portalSessionOptions(s.keep && !s.setup));
+  const options = portalSessionOptions(s.keep && !s.setup);
+  s.updateConfig(options);
   await s.save();
+  const jar = await cookies();
+  if (s.setup) jar.delete(PORTAL_HINT);
+  else jar.set(PORTAL_HINT, "1", { ...options.cookieOptions, httpOnly: false });
 }
 
 /** Counts activity in an open page. For route handlers; page visits are counted in middleware. */
@@ -89,6 +93,7 @@ export async function portalSessionKept() {
 
 export async function endPortalSession() {
   (await portalSession()).destroy();
+  (await cookies()).delete(PORTAL_HINT);
 }
 
 /** The signed-in portal account, or null (signed out, timed out, disabled, or signed out everywhere). */

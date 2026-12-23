@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { KeyRound, MessageCircle, Phone } from "lucide-react";
+import { KeyRound, Phone } from "lucide-react";
 import PageHeader from "@/components/account/PageHeader";
 import PhotoEditor from "@/components/account/PhotoEditor";
 import { day } from "@/components/account/when";
@@ -72,12 +72,9 @@ export default async function ProfilePage() {
 
           <section className="rounded-2xl border border-line bg-canvas p-5 sm:p-6">
             <h2 className="font-bold text-ink">Something wrong?</h2>
-            <p className="mt-0.5 text-sm text-muted">Your details are kept by the Chamber office. Call or WhatsApp them to correct anything above.</p>
+            <p className="mt-0.5 text-sm text-muted">Your details are kept by the Chamber office. Call them to correct anything above.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <a href={contact.phone.href} className="btn btn-outline !min-h-11"><Phone size={15} aria-hidden /> {contact.phone.display}</a>
-              <a href={`https://wa.me/${contact.mobile.href.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="btn btn-outline !min-h-11">
-                <MessageCircle size={15} aria-hidden /> WhatsApp
-              </a>
               <Link href="/account/password" className="btn btn-outline !min-h-11"><KeyRound size={15} aria-hidden /> Change password</Link>
             </div>
           </section>

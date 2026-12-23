@@ -33,12 +33,12 @@ export function SignOutEverywhere() {
   return (
     <section className="mt-5 max-w-md rounded-2xl border border-line bg-white p-5 sm:p-7">
       <h2 className="font-extrabold text-ink">Lost a phone, or used a shared computer?</h2>
-      <p className="mt-1.5 text-sm text-muted">Sign out on every phone and computer, including this one. Your password stays the same.</p>
+      <p className="mt-1.5 text-sm text-muted">Logs you out on every phone and computer, including this one. Your password stays the same.</p>
       <button type="button" disabled={busy} className="btn btn-outline mt-4 !min-h-11"
         onClick={() => { setBusy(true); setFailed(false); signOut(true).catch(() => { setBusy(false); setFailed(true); }); }}>
-        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <LogOut size={16} aria-hidden />} Sign out everywhere
+        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <LogOut size={16} aria-hidden />} Logout everywhere
       </button>
-      {failed && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">Could not sign out everywhere. Please try again.</p>}
+      {failed && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">Could not log out everywhere. Please try again.</p>}
     </section>
   );
 }

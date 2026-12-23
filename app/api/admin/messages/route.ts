@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const title = typeof b.title === "string" ? b.title.trim().slice(0, 140) : "";
-  const body = typeof b.body === "string" ? b.body.trim().slice(0, 5000) : "";
+  const body = typeof b.body === "string" ? b.body.trim() : "";
   const audience = AUDIENCES.includes(b.audience as MessageAudience) ? (b.audience as MessageAudience) : null;
   const value = typeof b.value === "string" ? (b.audience === "district" ? tidyDistrict(b.value) : b.value.trim()) : "";
   if (!title) return NextResponse.json({ error: "Write a title." }, { status: 400 });

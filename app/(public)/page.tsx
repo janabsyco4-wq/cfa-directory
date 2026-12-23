@@ -450,7 +450,7 @@ export default async function HomePage() {
 
       {/* Verify CTA */}
       <section className="container-site py-12 sm:py-20">
-        <div className="bg-white border border-line rounded-lg p-6 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="bg-white border border-line rounded-lg p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex gap-4">
             <span className="w-12 h-12 rounded-md bg-forest/5 border border-forest/15 flex items-center justify-center flex-shrink-0">
               <ShieldCheck size={22} className="text-forest" aria-hidden />

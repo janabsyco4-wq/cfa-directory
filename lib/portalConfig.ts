@@ -23,6 +23,8 @@ export interface PortalSession {
 }
 
 export const PORTAL_COOKIE = "cfa_portal_session";
+/** Tells the public header to show "My account" and "Logout". Readable by scripts; proves nothing. */
+export const PORTAL_HINT = "cfa_member";
 
 export function portalSessionOptions(keep = false) {
   return {

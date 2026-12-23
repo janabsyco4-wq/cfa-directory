@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
 import { ACTIVITY_REFRESH_MS, sessionExpiry, sessionOptions, type SessionData } from "@/lib/sessionConfig";
-import { PORTAL_COOKIE, PORTAL_REFRESH_MS, portalExpiry, portalSessionOptions, type PortalSession } from "@/lib/portalConfig";
+import { PORTAL_COOKIE, PORTAL_HINT, PORTAL_REFRESH_MS, portalExpiry, portalSessionOptions, type PortalSession } from "@/lib/portalConfig";
 
 // Admin and member account pages must never be cached (Back after logout), framed, or indexed.
 function harden(res: NextResponse) {
@@ -50,6 +50,7 @@ async function portal(req: NextRequest) {
     if (reason) url.searchParams.set("reason", reason);
     const out = NextResponse.redirect(url);
     out.cookies.set(PORTAL_COOKIE, "", { path: "/", maxAge: 0 });
+    out.cookies.set(PORTAL_HINT, "", { path: "/", maxAge: 0 });
     return harden(out);
   }
   if (Date.now() - session.lastSeen! > PORTAL_REFRESH_MS) {

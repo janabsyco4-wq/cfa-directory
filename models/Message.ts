@@ -20,7 +20,7 @@ export interface IMessage extends Document {
 const MessageSchema = new Schema<IMessage>(
   {
     title: { type: String, required: true, trim: true, maxlength: 140 },
-    body: { type: String, required: true, trim: true, maxlength: 5000 },
+    body: { type: String, required: true, trim: true },
     audience: { type: String, enum: ["all", "category", "district", "member"], required: true },
     value: { type: String, default: "" },
     member: { type: Schema.Types.ObjectId, ref: "Member", default: undefined },

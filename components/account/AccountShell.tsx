@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import MemberPhoto from "@/components/MemberPhoto";
 import IdleGuard from "@/components/account/IdleGuard";
+import { useLogout } from "@/components/useMemberSession";
 import type { PhotoFrame } from "@/lib/photoFrame";
 
 type Item = { href: string; label: string; short: string; icon: LucideIcon; badge?: boolean; mobile?: boolean };
@@ -43,7 +44,7 @@ export default function AccountShell({
 }) {
   const pathname = usePathname();
   const [unread, setUnread] = useState(initialUnread);
-  const [signingOut, setSigningOut] = useState(false);
+  const { logout, busy: signingOut } = useLogout();
 
   // The server count wins whenever the layout renders again (after a refresh or navigation).
   const [seen, setSeen] = useState(initialUnread);
@@ -55,12 +56,12 @@ export default function AccountShell({
     return () => window.removeEventListener(UNREAD_EVENT, on);
   }, []);
 
-  async function signOut() {
-    setSigningOut(true);
-    await fetch("/api/account/logout", { method: "POST" }).catch(() => undefined);
-    // A full page load, so nothing of this account stays in memory for the next person.
-    window.location.replace("/login");
-  }
+  const logoutButton = (
+    <button type="button" onClick={logout} disabled={signingOut}
+      className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-10 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink hover:border-red-200 hover:bg-red-50 hover:text-red-700 transition">
+      {signingOut ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <LogOut size={16} aria-hidden />} Logout
+    </button>
+  );
 
   const avatar = (size: string) => (
     <span className={`relative ${size} shrink-0 overflow-hidden rounded-full bg-canvas ring-1 ring-line`}>
@@ -96,10 +97,6 @@ export default function AccountShell({
             <Link href="/" className="flex items-center gap-3 rounded-lg px-3 min-h-11 text-sm font-semibold text-muted hover:bg-canvas hover:text-ink transition">
               <Globe size={18} aria-hidden /> Main website
             </Link>
-            <button type="button" onClick={signOut} disabled={signingOut}
-              className="w-full flex items-center gap-3 rounded-lg px-3 min-h-11 text-sm font-semibold text-muted hover:bg-red-50 hover:text-red-700 transition">
-              {signingOut ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <LogOut size={18} aria-hidden />} Sign out
-            </button>
           </div>
         </nav>
         <div className="p-3 border-t border-line">
@@ -126,11 +123,13 @@ export default function AccountShell({
             <Badge n={unread} className="absolute -top-0.5 -right-0.5 !h-[18px] !min-w-[18px] !px-1 !text-[10px]" />
           </Link>
           <Link href="/account/profile" aria-label="My profile">{avatar("w-9 h-9 block")}</Link>
-          <button type="button" onClick={signOut} disabled={signingOut} aria-label="Sign out" title="Sign out"
-            className="-mr-2 w-11 h-11 inline-flex items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-700">
-            {signingOut ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <LogOut size={20} aria-hidden />}
-          </button>
+          {logoutButton}
         </div>
+      </header>
+
+      {/* Top bar: computers */}
+      <header className="hidden lg:flex sticky top-0 z-30 h-16 items-center justify-end border-b border-line bg-white/95 px-10 backdrop-blur">
+        {logoutButton}
       </header>
 
       <main className="px-4 sm:px-6 lg:px-10 py-5 sm:py-8 pb-28 lg:pb-12 max-w-6xl">{children}</main>

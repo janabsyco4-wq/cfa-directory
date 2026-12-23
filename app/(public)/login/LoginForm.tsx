@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { clearSignedInMarker } from "@/components/useMemberSession";
 import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 
 type PasswordCredentialCtor = new (data: { id: string; password: string }) => Credential;
@@ -26,6 +27,8 @@ export default function LoginForm() {
   const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(clearSignedInMarker, []);
 
   // Coming back with the phone's Back button can show this page as it was left: "Signing in...".
   useEffect(() => {

@@ -127,7 +127,7 @@ export default function MessagesClient({ categories, districts }: { categories: 
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} className={inputCls} placeholder="e.g. General body meeting on 5 January" required />
           </Field>
           <Field label="Message" required>
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} rows={6} className={inputCls} required />
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} className={inputCls} required />
           </Field>
           <Feedback error={error} success={success} />
           <button type="submit" disabled={sending} className={primaryBtn}>

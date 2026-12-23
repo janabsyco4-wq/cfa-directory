@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X, LogIn, ShieldCheck } from "lucide-react";
+import { Loader2, LogIn, LogOut, Menu, ShieldCheck, UserRound, X } from "lucide-react";
+import { useLogout, useSignedIn } from "@/components/useMemberSession";
 import { navLinks } from "@/lib/site";
 
 function isActive(pathname: string, href: string) {
@@ -19,6 +20,8 @@ export default function Navbar() {
   const open = menuPath === pathname;
   const setOpen = (next: boolean) => setMenuPath(next ? pathname : null);
   const [scrolled, setScrolled] = useState(false);
+  const signedIn = useSignedIn();
+  const { logout, busy: leaving } = useLogout();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -94,6 +97,21 @@ export default function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2">
+            {signedIn ? (
+              <>
+                <Link href="/account" className="btn btn-primary hidden sm:inline-flex lg:hidden xl:inline-flex app:inline-flex! app:px-3! app:text-[13px]! whitespace-nowrap flex-shrink-0 !min-h-0 !py-2.5">
+                  <UserRound size={15} aria-hidden />
+                  My account
+                </Link>
+                {/* On every screen size; where the menu links fill the bar, only the picture. */}
+                <button type="button" onClick={logout} disabled={leaving} aria-label="Logout" title="Logout"
+                  className="btn btn-outline whitespace-nowrap flex-shrink-0 !min-h-0 !py-[9px] !px-3">
+                  {leaving ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <LogOut size={15} aria-hidden />}
+                  <span className="lg:hidden xl:inline app:hidden!">Logout</span>
+                </button>
+              </>
+            ) : (
+            <>
             {/* Chamber staff sign in here; the app keeps only the member button, its top bar is narrow. */}
             <Link href="/admin/login" className="btn btn-outline hidden sm:inline-flex lg:hidden xl:inline-flex app:hidden! whitespace-nowrap flex-shrink-0 !min-h-0 !py-[9px] !px-3.5">
               <ShieldCheck size={15} aria-hidden />
@@ -104,6 +122,8 @@ export default function Navbar() {
               <LogIn size={15} aria-hidden />
               Member login
             </Link>
+            </>
+            )}
             <button
               type="button"
               className="lg:hidden app:hidden! inline-flex items-center justify-center w-11 h-11 -mr-1.5 rounded-md text-ink hover:bg-canvas"
@@ -150,14 +170,29 @@ export default function Navbar() {
               })}
             </ul>
             <div className="grid grid-cols-2 gap-2 mt-3 sm:hidden">
-              <Link href="/admin/login" onClick={() => setOpen(false)} className="btn btn-outline w-full">
-                <ShieldCheck size={15} aria-hidden />
-                Admin login
-              </Link>
-              <Link href="/login" onClick={() => setOpen(false)} className="btn btn-primary w-full">
-                <LogIn size={15} aria-hidden />
-                Member login
-              </Link>
+              {signedIn ? (
+                <>
+                  <button type="button" onClick={logout} disabled={leaving} className="btn btn-outline w-full">
+                    {leaving ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <LogOut size={15} aria-hidden />}
+                    Logout
+                  </button>
+                  <Link href="/account" onClick={() => setOpen(false)} className="btn btn-primary w-full">
+                    <UserRound size={15} aria-hidden />
+                    My account
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/admin/login" onClick={() => setOpen(false)} className="btn btn-outline w-full">
+                    <ShieldCheck size={15} aria-hidden />
+                    Admin login
+                  </Link>
+                  <Link href="/login" onClick={() => setOpen(false)} className="btn btn-primary w-full">
+                    <LogIn size={15} aria-hidden />
+                    Member login
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         </div>
